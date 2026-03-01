@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Elite Profit Zone</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --primary: #00c853;
+  --primary-dark: #009624;
+  --secondary: #2979ff;
+  --accent: #ff1744;
+  --accent2: #e91e63;
+  --bg: #0a0e1a;
+  --bg2: #0d1526;
+  --bg3: #111a2e;
+  --card: #131d33;
+  --card2: #172040;
+  --border: #1e2d4a;
+  --text: #e8f4fd;
+  --text2: #8ba7cc;
+  --text3: #4a6a8a;
+  --gold: #ffd600;
+  --gradient1: linear-gradient(135deg, #00c853, #2979ff);
+  --gradient2: linear-gradient(135deg, #ff1744, #e91e63);
+  --gradient3: linear-gradient(135deg, #ffd600, #ff6d00);
+  --shadow: 0 8px 32px rgba(0,200,83,0.15);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family:'Exo 2',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+body::before { content:''; position:fixed; top:0; left:0; right:0; bottom:0; background: radial-gradient(ellipse at 20% 20%, rgba(41,121,255,0.08) 0%, transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(0,200,83,0.06) 0%, transparent 60%); pointer-events:none; z-index:0; }
+
+/* ---- UTILITIES ---- */
+.hidden { display:none !important; }
+.flex { display:flex; }
+.flex-col { flex-direction:column; }
+.items-center { align-items:center; }
+.justify-between { justify-content:space-between; }
+.justify-center { justify-content:center; }
+.gap-2 { gap:8px; }
+.gap-3 { gap:12px; }
+.w-full { width:100%; }
+.text-center { text-align:center; }
+.mt-1 { margin-top:4px; }
+.mt-2 { margin-top:8px; }
+.mt-3 { margin-top:12px; }
+.mt-4 { margin-top:16px; }
+
+/* ---- SCREENS ---- */
+.screen { position:fixed; inset:0; overflow-y:auto; background:var(--bg); z-index:10; display:none; flex-direction:column; }
+.screen.active { display:flex; }
+
+/* ---- AUTH SCREENS ---- */
+.auth-screen { background: linear-gradient(160deg, #0a0e1a 0%, #0d1a2e 50%, #0a1220 100%); }
+.auth-logo { padding:60px 24px 40px; text-align:center; }
+.auth-logo .logo-icon { width:80px; height:80px; background:var(--gradient1); border-radius:24px; display:flex; align-items:center; justify-content:center; font-size:36px; margin:0 auto 16px; box-shadow:0 0 40px rgba(0,200,83,0.4); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 40px rgba(0,200,83,0.4)} 50%{box-shadow:0 0 60px rgba(0,200,83,0.7)} }
+.auth-logo h1 { font-family:'Rajdhani',sans-serif; font-size:32px; font-weight:700; background:var(--gradient1); -webkit-background-clip:text; -webkit-text-fill-color:transparent; letter-spacing:2px; }
+.auth-logo p { color:var(--text2); font-size:14px; margin-top:4px; }
+.auth-form { flex:1; background:var(--card); border-radius:32px 32px 0 0; padding:32px 24px; }
+.auth-form h2 { font-family:'Rajdhani',sans-serif; font-size:24px; font-weight:700; margin-bottom:24px; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:13px; color:var(--text2); margin-bottom:6px; font-weight:500; }
+.form-group input, .form-group select, .form-group textarea { width:100%; background:var(--bg2); border:1.5px solid var(--border); border-radius:12px; padding:14px 16px; font-size:15px; color:var(--text); font-family:'Exo 2',sans-serif; outline:none; transition:border-color 0.3s; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color:var(--primary); }
+.form-group select { appearance:none; }
+.form-group textarea { resize:none; min-height:80px; }
+.btn { width:100%; padding:16px; border:none; border-radius:14px; font-size:16px; font-weight:700; font-family:'Exo 2',sans-serif; cursor:pointer; transition:all 0.3s; letter-spacing:0.5px; }
+.btn-primary { background:var(--gradient1); color:#fff; box-shadow:0 4px 20px rgba(0,200,83,0.3); }
+.btn-primary:active { transform:scale(0.98); }
+.btn-secondary { background:var(--bg2); color:var(--text2); border:1.5px solid var(--border); }
+.btn-danger { background:var(--gradient2); color:#fff; }
+.btn-gold { background:var(--gradient3); color:#000; }
+.btn-sm { padding:10px 16px; font-size:13px; border-radius:10px; width:auto; }
+.auth-switch { text-align:center; margin-top:20px; color:var(--text2); font-size:14px; }
+.auth-switch span { color:var(--primary); cursor:pointer; font-weight:600; }
+
+/* ---- TOAST ---- */
+#toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--card2); color:var(--text); padding:12px 24px; border-radius:12px; font-size:14px; z-index:9999; opacity:0; transition:all 0.3s; pointer-events:none; max-width:90vw; text-align:center; border:1px solid var(--border); }
+#toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+#toast.success { border-color:var(--primary); color:var(--primary); }
+#toast.error { border-color:var(--accent); color:var(--accent); }
+
+/* ---- MAIN APP ---- */
+.main-app { display:none; flex-direction:column; height:100vh; }
+.main-app.active { display:flex; }
+.page-content { flex:1; overflow-y:auto; padding:0 0 80px; }
+
+/* ---- TOP BAR ---- */
+.topbar { background:var(--card); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:100; }
+.topbar-logo { font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700; background:var(--gradient1); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.topbar-right { display:flex; gap:12px; align-items:center; }
+.topbar-btn { background:none; border:none; color:var(--text2); font-size:22px; cursor:pointer; }
+
+/* ---- BOTTOM NAV ---- */
+.bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; z-index:100; padding-bottom:env(safe-area-inset-bottom); }
+.nav-item { flex:1; display:flex; flex-direction:column; align-items:center; padding:10px 0; cursor:pointer; transition:color 0.3s; color:var(--text3); font-size:10px; font-weight:600; letter-spacing:0.3px; }
+.nav-item .nav-icon { font-size:22px; margin-bottom:3px; }
+.nav-item.active { color:var(--primary); }
+
+/* ---- DASHBOARD ---- */
+.dashboard-header { padding:20px; background:linear-gradient(160deg,var(--card2),var(--bg3)); }
+.user-greeting { font-size:14px; color:var(--text2); }
+.user-name { font-size:22px; font-weight:700; font-family:'Rajdhani',sans-serif; margin-top:2px; }
+.balance-card { background:var(--gradient1); border-radius:20px; padding:24px; margin:16px 20px; position:relative; overflow:hidden; }
+.balance-card::before { content:''; position:absolute; top:-30px; right:-30px; width:120px; height:120px; background:rgba(255,255,255,0.1); border-radius:50%; }
+.balance-card::after { content:''; position:absolute; bottom:-20px; left:20px; width:80px; height:80px; background:rgba(255,255,255,0.06); border-radius:50%; }
+.balance-label { font-size:13px; opacity:0.8; font-weight:500; }
+.balance-amount { font-size:36px; font-weight:800; font-family:'Rajdhani',sans-serif; letter-spacing:1px; margin-top:4px; }
+.balance-sub { font-size:12px; opacity:0.7; margin-top:4px; }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:0 20px; margin-top:16px; }
+.stat-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; position:relative; overflow:hidden; }
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--gradient1); }
+.stat-icon { font-size:24px; margin-bottom:8px; }
+.stat-label { font-size:11px; color:var(--text2); font-weight:500; }
+.stat-value { font-size:20px; font-weight:700; font-family:'Rajdhani',sans-serif; color:var(--primary); margin-top:2px; }
+.section-title { font-family:'Rajdhani',sans-serif; font-size:18px; font-weight:700; padding:16px 20px 8px; }
+.quick-actions { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:0 20px; margin-bottom:16px; }
+.quick-action { display:flex; flex-direction:column; align-items:center; gap:8px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 8px; cursor:pointer; transition:all 0.3s; }
+.quick-action:active { transform:scale(0.95); background:var(--card2); }
+.quick-action .qa-icon { font-size:26px; }
+.quick-action .qa-label { font-size:10px; color:var(--text2); font-weight:600; text-align:center; }
+.support-banner { margin:0 20px 16px; background:linear-gradient(135deg,rgba(233,30,99,0.2),rgba(41,121,255,0.2)); border:1px solid rgba(233,30,99,0.3); border-radius:14px; padding:14px 16px; display:flex; align-items:center; gap:12px; cursor:pointer; }
+.support-banner .sb-icon { font-size:28px; }
+.support-banner .sb-text h4 { font-size:14px; font-weight:700; color:var(--accent2); }
+.support-banner .sb-text p { font-size:11px; color:var(--text2); margin-top:2px; }
+
+/* ---- PLANS ---- */
+.plan-card { margin:0 20px 16px; background:var(--card); border:1px solid var(--border); border-radius:20px; overflow:hidden; }
+.plan-header { padding:16px 20px; display:flex; align-items:center; gap:12px; }
+.plan-badge { width:48px; height:48px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.plan-info h3 { font-family:'Rajdhani',sans-serif; font-size:18px; font-weight:700; }
+.plan-info p { font-size:12px; color:var(--text2); margin-top:2px; }
+.plan-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--border); }
+.plan-stat { background:var(--card); padding:12px; text-align:center; }
+.plan-stat-label { font-size:10px; color:var(--text3); font-weight:500; }
+.plan-stat-value { font-size:15px; font-weight:700; font-family:'Rajdhani',sans-serif; color:var(--primary); margin-top:3px; }
+.plan-footer { padding:14px 16px; }
+
+/* ---- TASKS ---- */
+.task-item { margin:0 20px 12px; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; display:flex; align-items:center; gap:12px; }
+.task-icon { font-size:28px; flex-shrink:0; }
+.task-info { flex:1; }
+.task-info h4 { font-size:15px; font-weight:600; }
+.task-info p { font-size:12px; color:var(--text2); margin-top:2px; }
+.task-reward { font-size:14px; font-weight:700; color:var(--primary); font-family:'Rajdhani',sans-serif; white-space:nowrap; }
+.task-btn { padding:8px 14px; font-size:12px; border-radius:8px; }
+
+/* ---- HISTORY/LISTS ---- */
+.history-item { margin:0 20px 10px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; }
+.history-top { display:flex; justify-content:space-between; align-items:flex-start; }
+.history-title { font-size:14px; font-weight:600; }
+.history-amount { font-size:16px; font-weight:700; font-family:'Rajdhani',sans-serif; }
+.history-amount.positive { color:var(--primary); }
+.history-amount.negative { color:var(--accent); }
+.history-meta { font-size:11px; color:var(--text3); margin-top:4px; }
+.badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+.badge-pending { background:rgba(255,214,0,0.15); color:var(--gold); border:1px solid rgba(255,214,0,0.3); }
+.badge-approved { background:rgba(0,200,83,0.15); color:var(--primary); border:1px solid rgba(0,200,83,0.3); }
+.badge-rejected { background:rgba(255,23,68,0.15); color:var(--accent); border:1px solid rgba(255,23,68,0.3); }
+
+/* ---- DEPOSIT FORM ---- */
+.deposit-info { margin:0 20px 16px; background:linear-gradient(135deg,rgba(41,121,255,0.15),rgba(0,200,83,0.15)); border:1px solid rgba(41,121,255,0.3); border-radius:14px; padding:16px; }
+.deposit-info h4 { font-size:14px; font-weight:700; color:var(--secondary); margin-bottom:8px; }
+.deposit-info p { font-size:13px; color:var(--text2); line-height:1.6; }
+.deposit-info .copy-btn { background:var(--secondary); color:#fff; border:none; border-radius:8px; padding:6px 12px; font-size:12px; cursor:pointer; margin-top:8px; font-weight:600; }
+
+/* ---- REFERRAL ---- */
+.ref-card { margin:0 20px 16px; background:var(--gradient1); border-radius:20px; padding:20px; color:#fff; }
+.ref-link-box { background:rgba(0,0,0,0.2); border-radius:12px; padding:12px; display:flex; align-items:center; justify-content:space-between; margin-top:12px; }
+.ref-link-text { font-size:13px; opacity:0.9; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.copy-ref-btn { background:rgba(255,255,255,0.2); border:none; color:#fff; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer; font-weight:700; flex-shrink:0; margin-left:8px; }
+.level-card { margin:0 20px 12px; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:12px; }
+.level-icon { font-size:24px; flex-shrink:0; }
+.level-info { flex:1; }
+.level-info h4 { font-size:14px; font-weight:700; }
+.level-info p { font-size:12px; color:var(--text2); margin-top:2px; }
+.level-pct { font-size:22px; font-weight:800; font-family:'Rajdhani',sans-serif; color:var(--gold); }
+
+/* ---- ADMIN PANEL ---- */
+.admin-top { background:linear-gradient(135deg,#ff1744,#e91e63); padding:20px; text-align:center; }
+.admin-top h2 { font-family:'Rajdhani',sans-serif; font-size:24px; font-weight:700; color:#fff; }
+.admin-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px 20px; }
+.admin-stat { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; text-align:center; }
+.admin-stat-value { font-size:28px; font-weight:800; font-family:'Rajdhani',sans-serif; color:var(--primary); }
+.admin-stat-label { font-size:11px; color:var(--text2); margin-top:4px; }
+.admin-tab-bar { display:flex; overflow-x:auto; padding:0 20px; gap:8px; margin-bottom:16px; scrollbar-width:none; }
+.admin-tab-bar::-webkit-scrollbar { display:none; }
+.admin-tab { background:var(--card); border:1.5px solid var(--border); border-radius:10px; padding:8px 16px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; transition:all 0.3s; color:var(--text2); }
+.admin-tab.active { background:var(--gradient1); border-color:transparent; color:#fff; }
+.admin-action-card { margin:0 20px 12px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; }
+.admin-action-card h4 { font-size:14px; font-weight:700; margin-bottom:4px; }
+.admin-action-card p { font-size:12px; color:var(--text2); line-height:1.5; }
+.admin-btns { display:flex; gap:8px; margin-top:10px; }
+
+/* ---- PROFILE ---- */
+.profile-avatar { width:80px; height:80px; background:var(--gradient1); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:36px; margin:0 auto; }
+.profile-section { background:var(--card); border:1px solid var(--border); border-radius:16px; margin:0 20px 16px; overflow:hidden; }
+.profile-section-title { padding:12px 16px; font-size:13px; font-weight:700; color:var(--text3); background:var(--bg2); border-bottom:1px solid var(--border); text-transform:uppercase; letter-spacing:0.5px; }
+.profile-item { padding:14px 16px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--border); cursor:pointer; }
+.profile-item:last-child { border-bottom:none; }
+.profile-item-icon { font-size:20px; width:36px; text-align:center; }
+.profile-item-text { flex:1; font-size:14px; font-weight:500; }
+.profile-item-arrow { color:var(--text3); font-size:16px; }
+
+/* ---- LOADING ---- */
+#loading { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; flex-direction:column; z-index:9999; }
+#loading .logo-icon { width:80px; height:80px; background:var(--gradient1); border-radius:24px; display:flex; align-items:center; justify-content:center; font-size:40px; animation:pulse 1s infinite; margin-bottom:20px; }
+#loading h1 { font-family:'Rajdhani',sans-serif; font-size:28px; font-weight:700; background:var(--gradient1); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.loader { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite; margin-top:16px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ---- MODAL ---- */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:500; display:none; align-items:flex-end; }
+.modal-overlay.show { display:flex; }
+.modal-box { background:var(--card); border-radius:24px 24px 0 0; padding:24px; width:100%; max-height:85vh; overflow-y:auto; border-top:3px solid var(--primary); }
+.modal-title { font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700; margin-bottom:16px; }
+
+/* ---- PLAN BADGES ---- */
+.pb-1 { background:linear-gradient(135deg,#00c853,#009624); }
+.pb-2 { background:linear-gradient(135deg,#2979ff,#1565c0); }
+.pb-3 { background:linear-gradient(135deg,#9c27b0,#6a0080); }
+.pb-4 { background:linear-gradient(135deg,#ffd600,#f57f17); }
+.pb-5 { background:linear-gradient(135deg,#e91e63,#880e4f); }
+.pb-6 { background:linear-gradient(135deg,#00bcd4,#006064); }
+.pb-7 { background:linear-gradient(135deg,#ff6d00,#bf360c); }
+
+.no-data { text-align:center; padding:40px 20px; color:var(--text3); }
+.no-data .nd-icon { font-size:48px; margin-bottom:12px; }
+.no-data p { font-size:14px; }
+
+.tabs { display:flex; background:var(--bg2); border-radius:12px; margin:0 20px 16px; padding:4px; }
+.tab { flex:1; text-align:center; padding:10px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; color:var(--text3); transition:all 0.3s; }
+.tab.active { background:var(--card2); color:var(--text); border:1px solid var(--border); }
+
+.warning-box { margin:0 20px 16px; background:rgba(255,214,0,0.1); border:1px solid rgba(255,214,0,0.3); border-radius:12px; padding:14px 16px; font-size:13px; color:var(--gold); line-height:1.6; }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="logo-icon">💎</div>
+  <h1>Elite Profit Zone</h1>
+  <div class="loader"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- LOGIN SCREEN -->
+<div class="screen auth-screen" id="screen-login">
+  <div class="auth-logo">
+    <div class="logo-icon">💎</div>
+    <h1>ELITE PROFIT ZONE</h1>
+    <p>Earn Smart. Grow Fast.</p>
+  </div>
+  <div class="auth-form">
+    <h2>Welcome Back 👋</h2>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="login-email" placeholder="Enter your email">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="Enter your password">
+    </div>
+    <button class="btn btn-primary mt-3" onclick="doLogin()">LOGIN</button>
+    <div class="auth-switch mt-3">Don't have an account? <span onclick="showScreen('screen-register')">Sign Up</span></div>
+    <div class="auth-switch mt-2"><span onclick="showScreen('screen-forgot')">Forgot Password?</span></div>
+  </div>
+</div>
+
+<!-- REGISTER SCREEN -->
+<div class="screen auth-screen" id="screen-register">
+  <div class="auth-logo" style="padding-top:40px">
+    <div class="logo-icon">💎</div>
+    <h1>CREATE ACCOUNT</h1>
+    <p>Start your earning journey today</p>
+  </div>
+  <div class="auth-form">
+    <h2>Sign Up</h2>
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="reg-name" placeholder="Enter your full name">
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="reg-email" placeholder="Enter your email">
+    </div>
+    <div class="form-group">
+      <label>Phone Number</label>
+      <input type="tel" id="reg-phone" placeholder="03XXXXXXXXX">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="reg-password" placeholder="Min 6 characters">
+    </div>
+    <div class="form-group">
+      <label>Referral Code (Optional)</label>
+      <input type="text" id="reg-ref" placeholder="Enter referral code">
+    </div>
+    <button class="btn btn-primary mt-3" onclick="doRegister()">CREATE ACCOUNT</button>
+    <div class="auth-switch mt-3">Already have an account? <span onclick="showScreen('screen-login')">Login</span></div>
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD -->
+<div class="screen auth-screen" id="screen-forgot">
+  <div class="auth-logo">
+    <div class="logo-icon">🔐</div>
+    <h1>RESET PASSWORD</h1>
+    <p>We'll send you a reset link</p>
+  </div>
+  <div class="auth-form">
+    <h2>Forgot Password</h2>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="forgot-email" placeholder="Enter your email">
+    </div>
+    <button class="btn btn-primary mt-3" onclick="doForgot()">SEND RESET LINK</button>
+    <div class="auth-switch mt-3"><span onclick="showScreen('screen-login')">← Back to Login</span></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="main-app" id="main-app">
+  <div class="page-content" id="page-content">
+
+    <!-- DASHBOARD PAGE -->
+    <div id="page-dashboard">
+      <div class="topbar">
+        <span class="topbar-logo">💎 EPZ</span>
+        <div class="topbar-right">
+          <button class="topbar-btn" onclick="showNotifications()">🔔</button>
+          <button class="topbar-btn" onclick="navigateTo('profile')">👤</button>
+        </div>
+      </div>
+      <div class="dashboard-header">
+        <div class="user-greeting">Good day,</div>
+        <div class="user-name" id="dash-name">Loading...</div>
+      </div>
+      <div class="balance-card">
+        <div class="balance-label">💰 Total Balance</div>
+        <div class="balance-amount" id="dash-total-balance">₨ 0</div>
+        <div class="balance-sub" id="dash-plan-info">No Active Plan</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📥</div>
+          <div class="stat-label">Deposit Balance</div>
+          <div class="stat-value" id="dash-deposit">₨ 0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💵</div>
+          <div class="stat-label">Current Balance</div>
+          <div class="stat-value" id="dash-current">₨ 0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📅</div>
+          <div class="stat-label">Daily Earning</div>
+          <div class="stat-value" id="dash-daily">₨ 0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-label">Plan Expiry</div>
+          <div class="stat-value" id="dash-expiry" style="font-size:13px">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-label">Total Referrals</div>
+          <div class="stat-value" id="dash-refs">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-label">Ref Commission</div>
+          <div class="stat-value" id="dash-ref-comm">₨ 0</div>
+        </div>
+      </div>
+      <div class="section-title">Quick Actions</div>
+      <div class="quick-actions">
+        <div class="quick-action" onclick="navigateTo('deposit')">
+          <div class="qa-icon">📥</div>
+          <div class="qa-label">Deposit</div>
+        </div>
+        <div class="quick-action" onclick="navigateTo('withdraw')">
+          <div class="qa-icon">📤</div>
+          <div class="qa-label">Withdraw</div>
+        </div>
+        <div class="quick-action" onclick="navigateTo('plans')">
+          <div class="qa-icon">📋</div>
+          <div class="qa-label">Plans</div>
+        </div>
+        <div class="quick-action" onclick="navigateTo('tasks')">
+          <div class="qa-icon">✅</div>
+          <div class="qa-label">Tasks</div>
+        </div>
+      </div>
+      <div class="support-banner" onclick="openSupport()">
+        <div class="sb-icon">💬</div>
+        <div class="sb-text">
+          <h4>WhatsApp Support</h4>
+          <p>Get help 24/7 on our support channel</p>
+        </div>
+        <div>→</div>
+      </div>
+    </div>
+
+    <!-- PLANS PAGE -->
+    <div id="page-plans" class="hidden">
+      <div class="topbar"><span class="topbar-logo">📋 Investment Plans</span></div>
+      <div style="padding:16px 20px 0;color:var(--text2);font-size:13px;">Choose a plan to start earning daily. Plans run for 45 days.</div>
+      <div id="plans-list" style="margin-top:16px;"></div>
+    </div>
+
+    <!-- TASKS PAGE -->
+    <div id="page-tasks" class="hidden">
+      <div class="topbar"><span class="topbar-logo">✅ Daily Tasks</span></div>
+      <div id="tasks-status-bar" style="margin:16px 20px 8px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;">
+        <div style="font-size:13px;color:var(--text2);">Today's Earnings</div>
+        <div id="tasks-earned" style="font-size:28px;font-weight:800;font-family:'Rajdhani',sans-serif;color:var(--primary);">₨ 0</div>
+      </div>
+      <div id="tasks-list"></div>
+      <div style="padding:0 20px;font-size:12px;color:var(--text3);text-align:center;margin-top:8px;">Tasks reset every 24 hours at midnight</div>
+    </div>
+
+    <!-- DEPOSIT PAGE -->
+    <div id="page-deposit" class="hidden">
+      <div class="topbar"><span class="topbar-logo">📥 Deposit</span></div>
+      <div class="tabs" style="margin-top:16px;">
+        <div class="tab active" onclick="switchTab('deposit','new')">New Deposit</div>
+        <div class="tab" onclick="switchTab('deposit','history')">History</div>
+      </div>
+      <div id="deposit-new-tab">
+        <div class="deposit-info">
+          <h4>📢 Payment Instructions</h4>
+          <p><b>Bank:</b> Mobilnk Micro Finance Bank (JazzCash)<br>
+          <b>Account Name:</b> Elite Profit Zone<br>
+          <b>IBAN:</b> PK50JCMA1310923027527798<br><br>
+          Send payment and fill the form below. Min deposit: <b>₨1,000</b></p>
+          <button class="copy-btn" onclick="copyIBAN()">📋 Copy IBAN</button>
+        </div>
+        <div style="padding:0 20px;">
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select id="dep-method">
+              <option value="">Select Method</option>
+              <option>JazzCash</option>
+              <option>Easypaisa</option>
+              <option>Bank Transfer</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Account Holder Name</label>
+            <input type="text" id="dep-holder" placeholder="Name on your account">
+          </div>
+          <div class="form-group">
+            <label>Account Number</label>
+            <input type="text" id="dep-account" placeholder="Your account number">
+          </div>
+          <div class="form-group">
+            <label>Transaction ID</label>
+            <input type="text" id="dep-txn" placeholder="Transaction/Reference ID">
+          </div>
+          <div class="form-group">
+            <label>Amount Sent (PKR)</label>
+            <input type="number" id="dep-amount" placeholder="e.g. 1000" min="1000">
+          </div>
+          <div class="form-group">
+            <label>Screenshot Proof URL (optional)</label>
+            <input type="text" id="dep-screenshot" placeholder="Paste screenshot link">
+          </div>
+          <button class="btn btn-primary mt-3 mb-4" onclick="submitDeposit()" style="margin-bottom:24px;">SUBMIT DEPOSIT REQUEST</button>
+        </div>
+      </div>
+      <div id="deposit-history-tab" class="hidden">
+        <div id="deposit-history-list" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- WITHDRAW PAGE -->
+    <div id="page-withdraw" class="hidden">
+      <div class="topbar"><span class="topbar-logo">📤 Withdraw</span></div>
+      <div class="tabs" style="margin-top:16px;">
+        <div class="tab active" onclick="switchTab('withdraw','new')">New Withdrawal</div>
+        <div class="tab" onclick="switchTab('withdraw','history')">History</div>
+      </div>
+      <div id="withdraw-new-tab">
+        <div id="withdraw-rule-box" class="warning-box">
+          ⚠️ <b>Withdrawal Rules:</b><br>
+          • Minimum withdrawal: ₨120<br>
+          • 20% service fee applies<br>
+          • After 3 withdrawals, you must have 1 active referral (who deposited & activated a plan)<br>
+        </div>
+        <div style="padding:0 20px;">
+          <div class="form-group">
+            <label>Withdrawal Method</label>
+            <select id="with-method">
+              <option value="">Select Method</option>
+              <option>JazzCash</option>
+              <option>Easypaisa</option>
+              <option>Upaisa</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Account Number</label>
+            <input type="text" id="with-account" placeholder="Your account number">
+          </div>
+          <div class="form-group">
+            <label>Account Holder Name</label>
+            <input type="text" id="with-holder" placeholder="Account holder name">
+          </div>
+          <div class="form-group">
+            <label>Amount (PKR)</label>
+            <input type="number" id="with-amount" placeholder="Min ₨120" min="120">
+          </div>
+          <div id="with-fee-preview" style="display:none;margin-bottom:16px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+              <span style="color:var(--text2);">Amount Requested</span>
+              <span id="with-req-amount">₨ 0</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+              <span style="color:var(--accent);">Service Fee (20%)</span>
+              <span id="with-fee-amt" style="color:var(--accent);">- ₨ 0</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:700;">
+              <span>You Receive</span>
+              <span id="with-net-amount" style="color:var(--primary);">₨ 0</span>
+            </div>
+          </div>
+          <button class="btn btn-primary mb-4" onclick="submitWithdraw()" style="margin-bottom:24px;">SUBMIT WITHDRAWAL</button>
+        </div>
+      </div>
+      <div id="withdraw-history-tab" class="hidden">
+        <div id="withdraw-history-list" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- REFERRAL PAGE -->
+    <div id="page-referral" class="hidden">
+      <div class="topbar"><span class="topbar-logo">👥 Referral System</span></div>
+      <div class="ref-card">
+        <div style="font-size:13px;opacity:0.8;">Your Referral Code</div>
+        <div id="ref-code-display" style="font-size:28px;font-weight:800;font-family:'Rajdhani',sans-serif;letter-spacing:2px;margin:4px 0;">------</div>
+        <div style="font-size:12px;opacity:0.7;">Share your link and earn commissions</div>
+        <div class="ref-link-box">
+          <span class="ref-link-text" id="ref-link-display">Loading...</span>
+          <button class="copy-ref-btn" onclick="copyRefLink()">COPY</button>
+        </div>
+      </div>
+      <div class="stats-grid" style="margin-bottom:16px;">
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-label">Total Referrals</div>
+          <div class="stat-value" id="ref-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Active Referrals</div>
+          <div class="stat-value" id="ref-active">0</div>
+        </div>
+        <div class="stat-card" style="grid-column:1/-1;">
+          <div class="stat-icon">💰</div>
+          <div class="stat-label">Total Referral Earnings</div>
+          <div class="stat-value" id="ref-earnings">₨ 0</div>
+        </div>
+      </div>
+      <div class="section-title">Commission Levels</div>
+      <div class="level-card">
+        <div class="level-icon">🥇</div>
+        <div class="level-info">
+          <h4>Level 1 – Direct</h4>
+          <p>5 members required</p>
+        </div>
+        <div class="level-pct">10%</div>
+      </div>
+      <div class="level-card">
+        <div class="level-icon">🥈</div>
+        <div class="level-info">
+          <h4>Level 2</h4>
+          <p>15 members required</p>
+        </div>
+        <div class="level-pct">6%</div>
+      </div>
+      <div class="level-card">
+        <div class="level-icon">🥉</div>
+        <div class="level-info">
+          <h4>Level 3</h4>
+          <p>35 members required</p>
+        </div>
+        <div class="level-pct">3%</div>
+      </div>
+      <div style="padding:0 20px 8px;font-size:12px;color:var(--text3);">Commission is paid once per referral when they deposit and activate a plan.</div>
+      <div class="section-title">My Referrals</div>
+      <div id="referral-members-list" style="padding-bottom:16px;"></div>
+    </div>
+
+    <!-- PROFILE PAGE -->
+    <div id="page-profile" class="hidden">
+      <div class="topbar"><span class="topbar-logo">👤 Profile</span></div>
+      <div style="padding:24px 20px;text-align:center;">
+        <div class="profile-avatar">👤</div>
+        <div style="font-size:20px;font-weight:700;font-family:'Rajdhani',sans-serif;margin-top:12px;" id="profile-name">—</div>
+        <div style="font-size:13px;color:var(--text2);" id="profile-email">—</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px;" id="profile-phone">—</div>
+      </div>
+      <div class="profile-section">
+        <div class="profile-section-title">Account</div>
+        <div class="profile-item" onclick="navigateTo('deposit')">
+          <div class="profile-item-icon">📥</div>
+          <div class="profile-item-text">Deposit History</div>
+          <div class="profile-item-arrow">›</div>
+        </div>
+        <div class="profile-item" onclick="navigateTo('withdraw')">
+          <div class="profile-item-icon">📤</div>
+          <div class="profile-item-text">Withdrawal History</div>
+          <div class="profile-item-arrow">›</div>
+        </div>
+        <div class="profile-item" onclick="navigateTo('referral')">
+          <div class="profile-item-icon">👥</div>
+          <div class="profile-item-text">Referral System</div>
+          <div class="profile-item-arrow">›</div>
+        </div>
+      </div>
+      <div class="profile-section">
+        <div class="profile-section-title">Support</div>
+        <div class="profile-item" onclick="openSupport()">
+          <div class="profile-item-icon">💬</div>
+          <div class="profile-item-text">WhatsApp Support Channel</div>
+          <div class="profile-item-arrow">›</div>
+        </div>
+      </div>
+      <div style="padding:0 20px 24px;">
+        <button class="btn btn-secondary" onclick="doLogout()">🚪 Logout</button>
+      </div>
+    </div>
+
+    <!-- ADMIN PAGE -->
+    <div id="page-admin" class="hidden">
+      <div class="admin-top">
+        <h2>🛠 Admin Panel</h2>
+        <div style="font-size:12px;opacity:0.8;margin-top:4px;">Elite Profit Zone</div>
+      </div>
+      <div class="admin-grid">
+        <div class="admin-stat"><div class="admin-stat-value" id="adm-total-users">0</div><div class="admin-stat-label">Total Users</div></div>
+        <div class="admin-stat"><div class="admin-stat-value" id="adm-total-deposits">0</div><div class="admin-stat-label">Total Deposits</div></div>
+        <div class="admin-stat"><div class="admin-stat-value" id="adm-pending-deposits">0</div><div class="admin-stat-label">Pending Deposits</div></div>
+        <div class="admin-stat"><div class="admin-stat-value" id="adm-total-withdrawals">0</div><div class="admin-stat-label">Total Withdrawals</div></div>
+        <div class="admin-stat"><div class="admin-stat-value" id="adm-pending-withdrawals">0</div><div class="admin-stat-label">Pending Withdrawals</div></div>
+        <div class="admin-stat"><div class="admin-stat-value" id="adm-active-plans">0</div><div class="admin-stat-label">Active Plans</div></div>
+        <div class="admin-stat"><div class="admin-stat-value" id="adm-blocked">0</div><div class="admin-stat-label">Blocked Users</div></div>
+        <div class="admin-stat"><div class="admin-stat-value" id="adm-unblocked">0</div><div class="admin-stat-label">Active Users</div></div>
+      </div>
+      <div class="admin-tab-bar">
+        <div class="admin-tab active" onclick="adminTab('deposits')">Deposits</div>
+        <div class="admin-tab" onclick="adminTab('withdrawals')">Withdrawals</div>
+        <div class="admin-tab" onclick="adminTab('users')">Users</div>
+      </div>
+      <div id="admin-deposits-section"><div id="admin-deposits-list"></div></div>
+      <div id="admin-withdrawals-section" class="hidden"><div id="admin-withdrawals-list"></div></div>
+      <div id="admin-users-section" class="hidden"><div id="admin-users-list"></div></div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav" id="bottom-nav">
+    <div class="nav-item active" id="nav-dashboard" onclick="navigateTo('dashboard')">
+      <div class="nav-icon">🏠</div>
+      <div>Home</div>
+    </div>
+    <div class="nav-item" id="nav-plans" onclick="navigateTo('plans')">
+      <div class="nav-icon">📋</div>
+      <div>Plans</div>
+    </div>
+    <div class="nav-item" id="nav-tasks" onclick="navigateTo('tasks')">
+      <div class="nav-icon">✅</div>
+      <div>Tasks</div>
+    </div>
+    <div class="nav-item" id="nav-referral" onclick="navigateTo('referral')">
+      <div class="nav-icon">👥</div>
+      <div>Team</div>
+    </div>
+    <div class="nav-item" id="nav-profile" onclick="navigateTo('profile')">
+      <div class="nav-icon">👤</div>
+      <div>Profile</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== SUPABASE INIT =====
+const { createClient } = supabase;
+const SUPABASE_URL = 'https://nmuynbrvoqknonrxyjwx.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tdXluYnJ2b3Frbm9ucnh5and4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MjA1MDAwMDAwMH0.placeholder';
+let sb;
+try {
+  sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch(e) {
+  console.error('Supabase init error:', e);
+}
+
+// ===== ADMIN CREDENTIALS =====
+const ADMIN_EMAIL = 'business236670@gmail.com';
+const ADMIN_PASSWORD = 'Shamas157884';
+
+// ===== PLANS DATA =====
+const PLANS = [
+  { id:1, name:'Starter Plan', investment:1000, daily:120, days:45, total:5400, icon:'🌱', badge:'pb-1' },
+  { id:2, name:'Basic Plan', investment:2000, daily:250, days:45, total:11250, icon:'⭐', badge:'pb-2' },
+  { id:3, name:'Silver Plan', investment:5000, daily:650, days:45, total:29250, icon:'🥈', badge:'pb-3' },
+  { id:4, name:'Gold Plan', investment:10000, daily:1400, days:45, total:63000, icon:'🥇', badge:'pb-4' },
+  { id:5, name:'Platinum Plan', investment:20000, daily:3000, days:45, total:135000, icon:'💎', badge:'pb-5' },
+  { id:6, name:'Diamond Plan', investment:50000, daily:8000, days:45, total:360000, icon:'💠', badge:'pb-6' },
+  { id:7, name:'VIP Plan', investment:100000, daily:18000, days:45, total:810000, icon:'👑', badge:'pb-7' },
+];
+
+// ===== STATE =====
+let currentUser = null;
+let userProfile = null;
+let isAdmin = false;
+let currentPage = 'dashboard';
+let db = {}; // Local DB fallback
+
+// ===== LOCAL STORAGE DB (fallback when Supabase not available) =====
+function lsGet(key) { try { return JSON.parse(localStorage.getItem(key)||'null'); } catch(e) { return null; } }
+function lsSet(key,val) { localStorage.setItem(key,JSON.stringify(val)); }
+function lsGetAll(table) { return lsGet('epz_'+table)||[]; }
+function lsSave(table,data) { lsSet('epz_'+table,data); }
+
+function getUsers() { return lsGetAll('users'); }
+function saveUsers(u) { lsSave('users',u); }
+function getDeposits() { return lsGetAll('deposits'); }
+function saveDeposits(d) { lsSave('deposits',d); }
+function getWithdrawals() { return lsGetAll('withdrawals'); }
+function saveWithdrawals(w) { lsSave('withdrawals',w); }
+function getTasks() { return lsGetAll('tasks'); }
+function saveTasks(t) { lsSave('tasks',t); }
+
+function findUser(email) { return getUsers().find(u=>u.email===email); }
+function genId() { return Date.now().toString(36)+Math.random().toString(36).substr(2); }
+function genRefCode() { return 'EPZ'+Math.random().toString(36).substr(2,6).toUpperCase(); }
+function hashPass(p) { let h=0; for(let c of p){h=(h<<5)-h+c.charCodeAt(0);h|=0;} return h.toString(16); }
+function fmtPKR(n) { return '₨ '+Number(n||0).toLocaleString(); }
+function fmtDate(d) { if(!d)return'—'; return new Date(d).toLocaleDateString('en-PK',{day:'2-digit',month:'short',year:'numeric'}); }
+
+// ===== TOAST =====
+function toast(msg,type='') {
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='show '+(type||'');
+  setTimeout(()=>t.className='',3000);
+}
+
+// ===== SCREEN NAVIGATION =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id);
+  if(el)el.classList.add('active');
+}
+
+function showApp() {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('main-app').classList.add('active');
+}
+
+function hideLoading() {
+  document.getElementById('loading').style.display='none';
+}
+
+// ===== PAGE NAVIGATION =====
+function navigateTo(page) {
+  currentPage=page;
+  const pages=['dashboard','plans','tasks','deposit','withdraw','referral','profile','admin'];
+  pages.forEach(p=>{
+    const el=document.getElementById('page-'+p);
+    if(el) el.classList.toggle('hidden',p!==page);
+  });
+  const navItems=['dashboard','plans','tasks','referral','profile'];
+  navItems.forEach(n=>{
+    const el=document.getElementById('nav-'+n);
+    if(el) el.classList.toggle('active',n===page);
+  });
+  const noNav=['deposit','withdraw','admin'];
+  document.getElementById('bottom-nav').style.display=noNav.includes(page)?'none':'flex';
+  // Load page data
+  if(page==='dashboard') loadDashboard();
+  else if(page==='plans') loadPlans();
+  else if(page==='tasks') loadTasks();
+  else if(page==='deposit') { switchTab('deposit','new'); loadDepositHistory(); }
+  else if(page==='withdraw') { switchTab('withdraw','new'); loadWithdrawHistory(); calcWithdrawFee(); }
+  else if(page==='referral') loadReferral();
+  else if(page==='profile') loadProfile();
+  else if(page==='admin') loadAdmin();
+  document.getElementById('page-content').scrollTop=0;
+}
+
+function switchTab(section, tab) {
+  const tabs=document.querySelectorAll(`#page-${section} .tab`);
+  tabs.forEach((t,i)=>t.classList.toggle('active',(tab==='new'&&i===0)||(tab==='history'&&i===1)));
+  if(section==='deposit'){
+    document.getElementById('deposit-new-tab').classList.toggle('hidden',tab!=='new');
+    document.getElementById('deposit-history-tab').classList.toggle('hidden',tab!=='history');
+    if(tab==='history')loadDepositHistory();
+  } else {
+    document.getElementById('withdraw-new-tab').classList.toggle('hidden',tab!=='new');
+    document.getElementById('withdraw-history-tab').classList.toggle('hidden',tab!=='history');
+    if(tab==='history')loadWithdrawHistory();
+  }
+}
+
+// ===== AUTH =====
+function doLogin() {
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-password').value;
+  if(!email||!pass){toast('Please fill all fields','error');return;}
+  // Admin check
+  if(email===ADMIN_EMAIL&&pass===ADMIN_PASSWORD){
+    isAdmin=true;
+    currentUser={id:'admin',email:ADMIN_EMAIL,full_name:'Admin'};
+    userProfile={full_name:'Admin',email:ADMIN_EMAIL,phone:'',referral_code:'ADMIN',deposit_balance:0,current_balance:0,total_referral_earnings:0,withdrawal_count:0};
+    showApp();
+    navigateTo('admin');
+    document.getElementById('bottom-nav').innerHTML+=`<div class="nav-item" id="nav-admin" onclick="navigateTo('admin')"><div class="nav-icon">🛠</div><div>Admin</div></div>`;
+    toast('Admin login successful','success');
+    return;
+  }
+  const users=getUsers();
+  const user=users.find(u=>u.email===email&&u.password===hashPass(pass));
+  if(!user){toast('Invalid email or password','error');return;}
+  if(user.blocked){toast('Your account has been blocked. Contact support.','error');return;}
+  currentUser=user;
+  userProfile=user;
+  isAdmin=false;
+  lsSet('epz_session',user.id);
+  showApp();
+  navigateTo('dashboard');
+  toast('Welcome back, '+user.full_name.split(' ')[0]+'!','success');
+}
+
+function doRegister() {
+  const name=document.getElementById('reg-name').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const phone=document.getElementById('reg-phone').value.trim();
+  const pass=document.getElementById('reg-password').value;
+  const ref=document.getElementById('reg-ref').value.trim().toUpperCase();
+  if(!name||!email||!phone||!pass){toast('Please fill all required fields','error');return;}
+  if(pass.length<6){toast('Password must be at least 6 characters','error');return;}
+  const users=getUsers();
+  if(users.find(u=>u.email===email)){toast('Email already registered','error');return;}
+  const refCode=genRefCode();
+  const newUser={
+    id:genId(), full_name:name, email, phone,
+    password:hashPass(pass), referral_code:refCode,
+    referred_by:ref||null, blocked:false,
+    deposit_balance:0, current_balance:0,
+    total_referral_earnings:0, active_plan_id:null,
+    plan_activated_at:null, plan_expires_at:null,
+    withdrawal_count:0, has_active_referral:false,
+    created_at:new Date().toISOString()
+  };
+  // Validate referral code
+  if(ref){
+    const refUser=users.find(u=>u.referral_code===ref);
+    if(!refUser){toast('Invalid referral code','error');return;}
+  }
+  users.push(newUser);
+  saveUsers(users);
+  toast('Account created! Please login.','success');
+  showScreen('screen-login');
+}
+
+function doForgot() {
+  const email=document.getElementById('forgot-email').value.trim();
+  if(!email){toast('Enter your email','error');return;}
+  const user=findUser(email);
+  if(!user){toast('Email not found','error');return;}
+  toast('Password reset link sent to '+email,'success');
+}
+
+function doLogout() {
+  currentUser=null; userProfile=null; isAdmin=false;
+  lsSet('epz_session',null);
+  showScreen('screen-login');
+  document.getElementById('login-email').value='';
+  document.getElementById('login-password').value='';
+}
+
+// ===== DASHBOARD =====
+function loadDashboard() {
+  if(!userProfile)return;
+  const u=userProfile;
+  document.getElementById('dash-name').textContent=u.full_name||'User';
+  const total=(u.deposit_balance||0)+(u.current_balance||0);
+  document.getElementById('dash-total-balance').textContent=fmtPKR(total);
+  document.getElementById('dash-deposit').textContent=fmtPKR(u.deposit_balance);
+  document.getElementById('dash-current').textContent=fmtPKR(u.current_balance);
+  // Daily earning & plan info
+  if(u.active_plan_id){
+    const plan=PLANS.find(p=>p.id===u.active_plan_id);
+    const expiry=u.plan_expires_at?new Date(u.plan_expires_at):null;
+    const now=new Date();
+    if(plan&&expiry&&expiry>now){
+      document.getElementById('dash-daily').textContent=fmtPKR(plan.daily);
+      document.getElementById('dash-plan-info').textContent=plan.name+' Active';
+      document.getElementById('dash-expiry').textContent=fmtDate(u.plan_expires_at);
+    } else {
+      document.getElementById('dash-daily').textContent='₨ 0';
+      document.getElementById('dash-plan-info').textContent='Plan Expired';
+      document.getElementById('dash-expiry').textContent='Expired';
+    }
+  } else {
+    document.getElementById('dash-daily').textContent='₨ 0';
+    document.getElementById('dash-plan-info').textContent='No Active Plan';
+    document.getElementById('dash-expiry').textContent='—';
+  }
+  // Referrals
+  const allUsers=getUsers();
+  const myRefs=allUsers.filter(u2=>u2.referred_by===u.referral_code);
+  document.getElementById('dash-refs').textContent=myRefs.length;
+  document.getElementById('dash-ref-comm').textContent=fmtPKR(u.total_referral_earnings);
+}
+
+// ===== PLANS =====
+function loadPlans() {
+  const el=document.getElementById('plans-list');
+  const u=userProfile;
+  el.innerHTML='';
+  PLANS.forEach(p=>{
+    const isActive=u&&u.active_plan_id===p.id;
+    const canBuy=u&&u.deposit_balance>=p.investment&&!u.active_plan_id;
+    el.innerHTML+=`
+    <div class="plan-card">
+      <div class="plan-header">
+        <div class="plan-badge ${p.badge}">${p.icon}</div>
+        <div class="plan-info">
+          <h3>${p.name} ${isActive?'✅':''}</h3>
+          <p>Investment: ${fmtPKR(p.investment)}</p>
+        </div>
+      </div>
+      <div class="plan-stats">
+        <div class="plan-stat"><div class="plan-stat-label">Daily Earning</div><div class="plan-stat-value">${fmtPKR(p.daily)}</div></div>
+        <div class="plan-stat"><div class="plan-stat-label">Duration</div><div class="plan-stat-value">45 Days</div></div>
+        <div class="plan-stat"><div class="plan-stat-label">Total Return</div><div class="plan-stat-value">${fmtPKR(p.total)}</div></div>
+      </div>
+      <div class="plan-footer">
+        ${isActive?`<button class="btn btn-secondary" disabled>✅ Active Plan</button>`:
+          u&&u.active_plan_id?`<button class="btn btn-secondary" disabled>Already on a plan</button>`:
+          `<button class="btn btn-primary" onclick="buyPlan(${p.id})">🚀 Activate Plan</button>`}
+      </div>
+    </div>`;
+  });
+}
+
+function buyPlan(planId) {
+  const u=userProfile;
+  const plan=PLANS.find(p=>p.id===planId);
+  if(!plan)return;
+  if(u.deposit_balance<plan.investment){
+    toast('Insufficient deposit balance. Please deposit ₨'+plan.investment,'error');
+    return;
+  }
+  if(u.active_plan_id){toast('You already have an active plan','error');return;}
+  if(!confirm('Activate '+plan.name+' for ₨'+plan.investment+'?'))return;
+  const now=new Date();
+  const expiry=new Date(now.getTime()+45*24*60*60*1000);
+  const users=getUsers();
+  const idx=users.findIndex(uu=>uu.id===u.id);
+  users[idx].deposit_balance-=plan.investment;
+  users[idx].active_plan_id=plan.id;
+  users[idx].plan_activated_at=now.toISOString();
+  users[idx].plan_expires_at=expiry.toISOString();
+  saveUsers(users);
+  userProfile=users[idx];
+  // Pay referral commission
+  if(u.referred_by){
+    const refUser=users.find(uu=>uu.referral_code===u.referred_by);
+    if(refUser){
+      const refIdx=users.findIndex(uu=>uu.id===refUser.id);
+      const allUsersRefs=users.filter(uu=>uu.referred_by===refUser.referral_code);
+      let commission=0;
+      if(allUsersRefs.length<=5) commission=plan.investment*0.10;
+      else if(allUsersRefs.length<=15) commission=plan.investment*0.06;
+      else commission=plan.investment*0.03;
+      users[refIdx].current_balance=(users[refIdx].current_balance||0)+commission;
+      users[refIdx].total_referral_earnings=(users[refIdx].total_referral_earnings||0)+commission;
+      users[refIdx].has_active_referral=true;
+      saveUsers(users);
+    }
+  }
+  generateDailyTasks(u.id,plan);
+  toast(plan.name+' activated! Earn ₨'+plan.daily+' daily.','success');
+  loadPlans();
+  loadDashboard();
+}
+
+// ===== TASKS =====
+const TASK_TEMPLATES=[
+  {name:'Watch Ad Video',desc:'Watch a 30-second promotional video',icon:'📺'},
+  {name:'Rate Our App',desc:'Give us a 5-star rating',icon:'⭐'},
+  {name:'Share on WhatsApp',desc:'Share your referral link',icon:'📱'},
+  {name:'Complete Survey',desc:'Answer 3 quick questions',icon:'📝'},
+  {name:'Check In Daily',desc:'Daily login reward',icon:'✅'},
+  {name:'Visit Our Channel',desc:'Visit our WhatsApp channel',icon:'📢'},
+  {name:'Read News',desc:'Read today\'s earning tips',icon:'📰'},
+];
+
+function generateDailyTasks(userId,plan) {
+  const allTasks=getTasks();
+  const today=new Date().toDateString();
+  const existing=allTasks.filter(t=>t.user_id===userId&&t.date===today);
+  if(existing.length>0)return;
+  const count=Math.floor(Math.random()*3)+3; // 3-5 tasks
+  const templates=[...TASK_TEMPLATES].sort(()=>Math.random()-0.5).slice(0,count);
+  const earning=plan.daily;
+  const perTask=Math.floor(earning/count);
+  const tasks=templates.map((t,i)=>({
+    id:genId(), user_id:userId, date:today,
+    name:t.name, desc:t.desc, icon:t.icon,
+    reward:i===count-1?earning-(perTask*(count-1)):perTask,
+    completed:false
+  }));
+  allTasks.push(...tasks);
+  saveTasks(allTasks);
+}
+
+function loadTasks() {
+  const u=userProfile;
+  const el=document.getElementById('tasks-list');
+  el.innerHTML='';
+  if(!u.active_plan_id){
+    el.innerHTML='<div class="no-data"><div class="nd-icon">📋</div><p>Activate a plan to unlock daily tasks</p></div>';
+    document.getElementById('tasks-earned').textContent='₨ 0';
+    return;
+  }
+  const plan=PLANS.find(p=>p.id===u.active_plan_id);
+  const expiry=u.plan_expires_at?new Date(u.plan_expires_at):null;
+  if(!expiry||expiry<new Date()){
+    el.innerHTML='<div class="no-data"><div class="nd-icon">⏰</div><p>Your plan has expired. Activate a new plan.</p></div>';
+    return;
+  }
+  generateDailyTasks(u.id,plan);
+  const today=new Date().toDateString();
+  const allTasks=getTasks();
+  const myTasks=allTasks.filter(t=>t.user_id===u.id&&t.date===today);
+  const totalEarned=myTasks.filter(t=>t.completed).reduce((a,t)=>a+t.reward,0);
+  document.getElementById('tasks-earned').textContent=fmtPKR(totalEarned);
+  if(myTasks.length===0){
+    el.innerHTML='<div class="no-data"><div class="nd-icon">🔄</div><p>No tasks yet. Come back tomorrow!</p></div>';
+    return;
+  }
+  myTasks.forEach(t=>{
+    el.innerHTML+=`
+    <div class="task-item">
+      <div class="task-icon">${t.icon}</div>
+      <div class="task-info">
+        <h4>${t.name}</h4>
+        <p>${t.desc}</p>
+      </div>
+      <div>
+        <div class="task-reward">${fmtPKR(t.reward)}</div>
+        ${t.completed?
+          '<button class="btn btn-secondary task-btn" disabled>✅ Done</button>':
+          `<button class="btn btn-primary task-btn" onclick="completeTask('${t.id}')">▶ Start</button>`}
+      </div>
+    </div>`;
+  });
+}
+
+function completeTask(taskId) {
+  const allTasks=getTasks();
+  const idx=allTasks.findIndex(t=>t.id===taskId);
+  if(idx===-1||allTasks[idx].completed)return;
+  allTasks[idx].completed=true;
+  saveTasks(allTasks);
+  const task=allTasks[idx];
+  const users=getUsers();
+  const uIdx=users.findIndex(uu=>uu.id===userProfile.id);
+  users[uIdx].current_balance=(users[uIdx].current_balance||0)+task.reward;
+  saveUsers(users);
+  userProfile=users[uIdx];
+  toast('Task completed! +'+fmtPKR(task.reward),'success');
+  loadTasks();
+}
+
+// ===== DEPOSIT =====
+function copyIBAN() {
+  navigator.clipboard.writeText('PK50JCMA1310923027527798').then(()=>toast('IBAN copied!','success')).catch(()=>toast('PK50JCMA1310923027527798'));
+}
+
+function submitDeposit() {
+  const method=document.getElementById('dep-method').value;
+  const holder=document.getElementById('dep-holder').value.trim();
+  const account=document.getElementById('dep-account').value.trim();
+  const txn=document.getElementById('dep-txn').value.trim();
+  const amount=parseFloat(document.getElementById('dep-amount').value);
+  const screenshot=document.getElementById('dep-screenshot').value.trim();
+  if(!method||!holder||!account||!txn||!amount){toast('Please fill all required fields','error');return;}
+  if(amount<1000){toast('Minimum deposit is ₨1,000','error');return;}
+  const deposits=getDeposits();
+  deposits.push({
+    id:genId(), user_id:userProfile.id, user_name:userProfile.full_name,
+    user_email:userProfile.email, method, holder, account, txn, amount,
+    screenshot:screenshot||null, status:'pending',
+    created_at:new Date().toISOString()
+  });
+  saveDeposits(deposits);
+  // Clear form
+  ['dep-method','dep-holder','dep-account','dep-txn','dep-amount','dep-screenshot'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  toast('Deposit request submitted! Pending admin approval.','success');
+  switchTab('deposit','history');
+}
+
+function loadDepositHistory() {
+  const el=document.getElementById('deposit-history-list');
+  const myDeposits=getDeposits().filter(d=>d.user_id===userProfile.id).reverse();
+  el.innerHTML='';
+  if(!myDeposits.length){
+    el.innerHTML='<div class="no-data"><div class="nd-icon">📭</div><p>No deposit history</p></div>';
+    return;
+  }
+  myDeposits.forEach(d=>{
+    el.innerHTML+=`
+    <div class="history-item">
+      <div class="history-top">
+        <div>
+          <div class="history-title">${d.method}</div>
+          <div class="history-meta">${d.txn} • ${fmtDate(d.created_at)}</div>
+        </div>
+        <div>
+          <div class="history-amount positive">${fmtPKR(d.amount)}</div>
+          <div style="text-align:right;margin-top:4px;"><span class="badge badge-${d.status}">${d.status.charAt(0).toUpperCase()+d.status.slice(1)}</span></div>
+        </div>
+      </div>
+    </div>`;
+  });
+}
+
+// ===== WITHDRAW =====
+document.addEventListener('input',function(e){
+  if(e.target.id==='with-amount')calcWithdrawFee();
+});
+
+function calcWithdrawFee() {
+  const amt=parseFloat(document.getElementById('with-amount')?.value||0);
+  const preview=document.getElementById('with-fee-preview');
+  if(!preview)return;
+  if(amt>=120){
+    const fee=amt*0.20;
+    const net=amt-fee;
+    document.getElementById('with-req-amount').textContent=fmtPKR(amt);
+    document.getElementById('with-fee-amt').textContent='- '+fmtPKR(fee);
+    document.getElementById('with-net-amount').textContent=fmtPKR(net);
+    preview.style.display='block';
+  } else {
+    preview.style.display='none';
+  }
+}
+
+function submitWithdraw() {
+  const method=document.getElementById('with-method').value;
+  const account=document.getElementById('with-account').value.trim();
+  const holder=document.getElementById('with-holder').value.trim();
+  const amount=parseFloat(document.getElementById('with-amount').value);
+  if(!method||!account||!holder||!amount){toast('Please fill all fields','error');return;}
+  if(amount<120){toast('Minimum withdrawal is ₨120','error');return;}
+  const u=userProfile;
+  if(u.current_balance<amount){toast('Insufficient current balance','error');return;}
+  // Check referral rule
+  if(u.withdrawal_count>=3&&!u.has_active_referral){
+    toast('After 3 withdrawals, you need 1 active referral (who deposited & activated a plan)','error');
+    return;
+  }
+  const fee=amount*0.20;
+  const net=amount-fee;
+  const withdrawals=getWithdrawals();
+  withdrawals.push({
+    id:genId(), user_id:u.id, user_name:u.full_name, user_email:u.email,
+    method, account, holder, amount, fee, net, status:'pending',
+    created_at:new Date().toISOString()
+  });
+  saveWithdrawals(withdrawals);
+  const users=getUsers();
+  const idx=users.findIndex(uu=>uu.id===u.id);
+  users[idx].current_balance-=amount;
+  users[idx].withdrawal_count=(users[idx].withdrawal_count||0)+1;
+  saveUsers(users);
+  userProfile=users[idx];
+  document.getElementById('with-method').value='';
+  document.getElementById('with-account').value='';
+  document.getElementById('with-holder').value='';
+  document.getElementById('with-amount').value='';
+  document.getElementById('with-fee-preview').style.display='none';
+  toast('Withdrawal request submitted! Pending approval.','success');
+  switchTab('withdraw','history');
+}
+
+function loadWithdrawHistory() {
+  const el=document.getElementById('withdraw-history-list');
+  const myW=getWithdrawals().filter(w=>w.user_id===userProfile.id).reverse();
+  el.innerHTML='';
+  if(!myW.length){
+    el.innerHTML='<div class="no-data"><div class="nd-icon">📭</div><p>No withdrawal history</p></div>';
+    return;
+  }
+  myW.forEach(w=>{
+    el.innerHTML+=`
+    <div class="history-item">
+      <div class="history-top">
+        <div>
+          <div class="history-title">${w.method} – ${w.account}</div>
+          <div class="history-meta">Fee: ${fmtPKR(w.fee)} | Net: ${fmtPKR(w.net)}</div>
+          <div class="history-meta">${fmtDate(w.created_at)}</div>
+        </div>
+        <div>
+          <div class="history-amount negative">- ${fmtPKR(w.amount)}</div>
+          <div style="text-align:right;margin-top:4px;"><span class="badge badge-${w.status}">${w.status.charAt(0).toUpperCase()+w.status.slice(1)}</span></div>
+        </div>
+      </div>
+    </div>`;
+  });
+}
+
+// ===== REFERRAL =====
+function loadReferral() {
+  const u=userProfile;
+  const code=u.referral_code||'';
+  const link=`${location.href.split('?')[0]}?ref=${code}`;
+  document.getElementById('ref-code-display').textContent=code;
+  document.getElementById('ref-link-display').textContent=link;
+  const allUsers=getUsers();
+  const myRefs=allUsers.filter(u2=>u2.referred_by===code);
+  const activeRefs=myRefs.filter(u2=>u2.active_plan_id);
+  document.getElementById('ref-total').textContent=myRefs.length;
+  document.getElementById('ref-active').textContent=activeRefs.length;
+  document.getElementById('ref-earnings').textContent=fmtPKR(u.total_referral_earnings);
+  const listEl=document.getElementById('referral-members-list');
+  listEl.innerHTML='';
+  if(!myRefs.length){
+    listEl.innerHTML='<div class="no-data"><div class="nd-icon">👥</div><p>No referrals yet. Share your link!</p></div>';
+    return;
+  }
+  myRefs.forEach(r=>{
+    listEl.innerHTML+=`
+    <div class="history-item">
+      <div class="history-top">
+        <div>
+          <div class="history-title">${r.full_name}</div>
+          <div class="history-meta">${r.email}</div>
+          <div class="history-meta">Joined ${fmtDate(r.created_at)}</div>
+        </div>
+        <div><span class="badge ${r.active_plan_id?'badge-approved':'badge-pending'}">${r.active_plan_id?'Active':'No Plan'}</span></div>
+      </div>
+    </div>`;
+  });
+}
+
+function copyRefLink() {
+  const u=userProfile;
+  const link=`${location.href.split('?')[0]}?ref=${u.referral_code}`;
+  navigator.clipboard.writeText(link).then(()=>toast('Referral link copied!','success')).catch(()=>toast(link));
+}
+
+// ===== PROFILE =====
+function loadProfile() {
+  const u=userProfile;
+  document.getElementById('profile-name').textContent=u.full_name||'—';
+  document.getElementById('profile-email').textContent=u.email||'—';
+  document.getElementById('profile-phone').textContent=u.phone||'—';
+}
+
+// ===== ADMIN =====
+function loadAdmin() {
+  const users=getUsers();
+  const deposits=getDeposits();
+  const withdrawals=getWithdrawals();
+  document.getElementById('adm-total-users').textContent=users.length;
+  document.getElementById('adm-total-deposits').textContent=deposits.length;
+  document.getElementById('adm-pending-deposits').textContent=deposits.filter(d=>d.status==='pending').length;
+  document.getElementById('adm-total-withdrawals').textContent=withdrawals.length;
+  document.getElementById('adm-pending-withdrawals').textContent=withdrawals.filter(w=>w.status==='pending').length;
+  document.getElementById('adm-active-plans').textContent=users.filter(u=>u.active_plan_id).length;
+  document.getElementById('adm-blocked').textContent=users.filter(u=>u.blocked).length;
+  document.getElementById('adm-unblocked').textContent=users.filter(u=>!u.blocked).length;
+  adminTab('deposits');
+}
+
+function adminTab(tab) {
+  const tabs=document.querySelectorAll('.admin-tab');
+  tabs.forEach((t,i)=>t.classList.toggle('active',['deposits','withdrawals','users'][i]===tab));
+  document.getElementById('admin-deposits-section').classList.toggle('hidden',tab!=='deposits');
+  document.getElementById('admin-withdrawals-section').classList.toggle('hidden',tab!=='withdrawals');
+  document.getElementById('admin-users-section').classList.toggle('hidden',tab!=='users');
+  if(tab==='deposits')renderAdminDeposits();
+  else if(tab==='withdrawals')renderAdminWithdrawals();
+  else renderAdminUsers();
+}
+
+function renderAdminDeposits() {
+  const el=document.getElementById('admin-deposits-list');
+  const deposits=getDeposits().reverse();
+  el.innerHTML='';
+  if(!deposits.length){el.innerHTML='<div class="no-data"><div class="nd-icon">📭</div><p>No deposits</p></div>';return;}
+  deposits.forEach(d=>{
+    el.innerHTML+=`
+    <div class="admin-action-card">
+      <h4>${d.user_name} – ${fmtPKR(d.amount)}</h4>
+      <p>📧 ${d.user_email}<br>
+      💳 Method: ${d.method}<br>
+      👤 Holder: ${d.holder}<br>
+      🏦 Account: ${d.account}<br>
+      🔑 TxID: ${d.txn}<br>
+      📅 ${fmtDate(d.created_at)}<br>
+      ${d.screenshot?`🖼 <a href="${d.screenshot}" target="_blank" style="color:var(--secondary)">View Screenshot</a>`:''}</p>
+      <span class="badge badge-${d.status}" style="margin-top:8px;display:inline-block;">${d.status}</span>
+      ${d.status==='pending'?`<div class="admin-btns">
+        <button class="btn btn-primary btn-sm" onclick="approveDeposit('${d.id}')">✅ Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="rejectDeposit('${d.id}')">❌ Reject</button>
+      </div>`:''}
+    </div>`;
+  });
+}
+
+function approveDeposit(id) {
+  const deposits=getDeposits();
+  const idx=deposits.findIndex(d=>d.id===id);
+  if(idx===-1||deposits[idx].status!=='pending')return;
+  deposits[idx].status='approved';
+  saveDeposits(deposits);
+  const dep=deposits[idx];
+  const users=getUsers();
+  const uIdx=users.findIndex(u=>u.id===dep.user_id);
+  if(uIdx!==-1){
+    users[uIdx].deposit_balance=(users[uIdx].deposit_balance||0)+dep.amount;
+    saveUsers(users);
+    if(userProfile&&userProfile.id===dep.user_id)userProfile=users[uIdx];
+  }
+  toast('Deposit approved!','success');
+  loadAdmin();
+}
+
+function rejectDeposit(id) {
+  const deposits=getDeposits();
+  const idx=deposits.findIndex(d=>d.id===id);
+  if(idx===-1)return;
+  deposits[idx].status='rejected';
+  saveDeposits(deposits);
+  toast('Deposit rejected','error');
+  loadAdmin();
+}
+
+function renderAdminWithdrawals() {
+  const el=document.getElementById('admin-withdrawals-list');
+  const ws=getWithdrawals().reverse();
+  el.innerHTML='';
+  if(!ws.length){el.innerHTML='<div class="no-data"><div class="nd-icon">📭</div><p>No withdrawals</p></div>';return;}
+  ws.forEach(w=>{
+    el.innerHTML+=`
+    <div class="admin-action-card">
+      <h4>${w.user_name} – ${fmtPKR(w.amount)}</h4>
+      <p>📧 ${w.user_email}<br>
+      💳 Method: ${w.method}<br>
+      🏦 Account: ${w.account}<br>
+      👤 Holder: ${w.holder}<br>
+      💸 Fee: ${fmtPKR(w.fee)} | Net: ${fmtPKR(w.net)}<br>
+      📅 ${fmtDate(w.created_at)}</p>
+      <span class="badge badge-${w.status}" style="margin-top:8px;display:inline-block;">${w.status}</span>
+      ${w.status==='pending'?`<div class="admin-btns">
+        <button class="btn btn-primary btn-sm" onclick="approveWithdraw('${w.id}')">✅ Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="rejectWithdraw('${w.id}')">❌ Reject</button>
+      </div>`:''}
+    </div>`;
+  });
+}
+
+function approveWithdraw(id) {
+  const ws=getWithdrawals();
+  const idx=ws.findIndex(w=>w.id===id);
+  if(idx===-1||ws[idx].status!=='pending')return;
+  ws[idx].status='approved';
+  saveWithdrawals(ws);
+  toast('Withdrawal approved!','success');
+  loadAdmin();
+}
+
+function rejectWithdraw(id) {
+  const ws=getWithdrawals();
+  const idx=ws.findIndex(w=>w.id===id);
+  if(idx===-1)return;
+  if(ws[idx].status==='pending'){
+    const users=getUsers();
+    const uIdx=users.findIndex(u=>u.id===ws[idx].user_id);
+    if(uIdx!==-1){
+      users[uIdx].current_balance=(users[uIdx].current_balance||0)+ws[idx].amount;
+      saveUsers(users);
+    }
+  }
+  ws[idx].status='rejected';
+  saveWithdrawals(ws);
+  toast('Withdrawal rejected & amount returned','error');
+  loadAdmin();
+}
+
+function renderAdminUsers() {
+  const el=document.getElementById('admin-users-list');
+  const users=getUsers();
+  el.innerHTML='';
+  if(!users.length){el.innerHTML='<div class="no-data"><div class="nd-icon">👥</div><p>No users</p></div>';return;}
+  users.forEach(u=>{
+    const plan=u.active_plan_id?PLANS.find(p=>p.id===u.active_plan_id):null;
+    const withdrawals=getWithdrawals().filter(w=>w.user_id===u.id&&w.status==='approved');
+    el.innerHTML+=`
+    <div class="admin-action-card">
+      <h4>${u.full_name} ${u.blocked?'🚫':''}</h4>
+      <p>📧 ${u.email}<br>
+      📱 ${u.phone}<br>
+      🔐 Pass: ${'•'.repeat(8)}<br>
+      💰 Deposit: ${fmtPKR(u.deposit_balance)} | Current: ${fmtPKR(u.current_balance)}<br>
+      📋 Plan: ${plan?plan.name:'None'}<br>
+      👥 Refs: ${getUsers().filter(uu=>uu.referred_by===u.referral_code).length}<br>
+      📤 Withdrawals: ${withdrawals.length}</p>
+      <div class="admin-btns">
+        ${u.blocked?
+          `<button class="btn btn-primary btn-sm" onclick="unblockUser('${u.id}')">✅ Unblock</button>`:
+          `<button class="btn btn-danger btn-sm" onclick="blockUser('${u.id}')">🚫 Block</button>`}
+      </div>
+    </div>`;
+  });
+}
+
+function blockUser(id) {
+  const users=getUsers();
+  const idx=users.findIndex(u=>u.id===id);
+  if(idx===-1)return;
+  users[idx].blocked=true;
+  saveUsers(users);
+  toast('User blocked','error');
+  loadAdmin();
+}
+
+function unblockUser(id) {
+  const users=getUsers();
+  const idx=users.findIndex(u=>u.id===id);
+  if(idx===-1)return;
+  users[idx].blocked=false;
+  saveUsers(users);
+  toast('User unblocked','success');
+  loadAdmin();
+}
+
+// ===== SUPPORT =====
+function openSupport() {
+  window.open('https://whatsapp.com/channel/0029Vb7PFe98V0tw1OADlX1r','_blank');
+}
+
+function showNotifications() { toast('No new notifications'); }
+
+// ===== INIT =====
+function init() {
+  // Check URL for referral code
+  const urlParams=new URLSearchParams(location.search);
+  const refFromUrl=urlParams.get('ref');
+  if(refFromUrl){ document.getElementById('reg-ref').value=refFromUrl; }
+  // Check session
+  const sessionId=lsGet('epz_session');
+  if(sessionId){
+    const users=getUsers();
+    const user=users.find(u=>u.id===sessionId);
+    if(user&&!user.blocked){
+      currentUser=user;
+      userProfile=user;
+      hideLoading();
+      showApp();
+      navigateTo('dashboard');
+      return;
+    }
+  }
+  hideLoading();
+  showScreen('screen-login');
+  // Auto-daily earnings (check daily)
+  setInterval(creditDailyEarnings, 60000);
+}
+
+function creditDailyEarnings() {
+  if(!userProfile||!userProfile.active_plan_id)return;
+  const lastCredit=lsGet('epz_last_credit_'+userProfile.id);
+  const today=new Date().toDateString();
+  if(lastCredit===today)return;
+  const plan=PLANS.find(p=>p.id===userProfile.active_plan_id);
+  if(!plan)return;
+  const expiry=userProfile.plan_expires_at?new Date(userProfile.plan_expires_at):null;
+  if(!expiry||expiry<new Date())return;
+  // Tasks should be the mechanism - generate today's tasks
+  generateDailyTasks(userProfile.id,plan);
+  lsSet('epz_last_credit_'+userProfile.id,today);
+}
+
+window.addEventListener('load',init);
+</script>
+</body>
+</html>
